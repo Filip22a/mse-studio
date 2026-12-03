@@ -1,0 +1,35 @@
+name: backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_date:
+        description: "Од (DD.MM.YYYY)"
+        required: true
+      to_date:
+        description: "До (DD.MM.YYYY)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests xlrd
+      - run: python scripts/backfill.py
+        env:
+          FROM_DATE: ${{ github.event.inputs.from_date }}
+          TO_DATE: ${{ github.event.inputs.to_date }}
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/prices.csv
+          git diff --cached --quiet || git commit -m "backfill prices"
+          git push
