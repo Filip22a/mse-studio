@@ -1,0 +1,33 @@
+name: update-prices
+
+on:
+  schedule:
+    - cron: "30 17 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Датум DD.MM.YYYY (празно = денес)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas requests xlrd
+      - run: python scripts/update.py
+        env:
+          REPORT_DATE: ${{ github.event.inputs.date }}
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/prices.csv
+          git diff --cached --quiet || git commit -m "update prices"
+          git push
